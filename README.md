@@ -1,0 +1,94 @@
+# SiteSense
+
+בדיקת QA סינתטית מבוססת סוכני AI מרובי-אישיות.
+
+מדביקים כתובת URL, והמערכת מפעילה 4 סוכני AI במקביל - כל אחד עם "אישיות
+בדיקה" שונה (חסר סבלנות, נגישות, תוקפני/קצוות, מבולבל). כל סוכן גולש
+באתר בפועל דרך דפדפן אמיתי (Playwright), מזהה בעיות רלוונטיות לאופי שלו,
+ומייצר דוח ממצאים. בסיום, שכבת איחוד מסכמת את כל הדוחות לדוח אחד עם ציון
+כללי - כדי לתת למפתח משוב QA מהיר ורב-זוויתי לפני שחרור.
+
+## חומרי הגשה
+
+כל חומרי ההגשה (מסמך אפיון, יומן פיתוח, ודיאגרמות) נמצאים תחת
+[`submission/`](./submission):
+
+| קובץ | תיאור |
+|---|---|
+| [`submission/docs/SiteSense_Spec_v1.docx`](./submission/docs/SiteSense_Spec_v1.docx) | מסמך אפיון |
+| [`submission/PROMPTS.md`](./submission/PROMPTS.md) | יומן פיתוח - תהליך העבודה מול Claude Code, כולל תקלות ופתרונות |
+| [`submission/docs/system-diagram.svg`](./submission/docs/system-diagram.svg) | תרשים מערכת (ארכיטקטורה) |
+| [`submission/docs/sequence-diagram.svg`](./submission/docs/sequence-diagram.svg) | תרשים רצף (זרימת ריצה) |
+
+## ארכיטקטורה
+
+![System diagram](./submission/docs/system-diagram.svg)
+
+## זרימת ריצה
+
+![Sequence diagram](./submission/docs/sequence-diagram.svg)
+
+## מבנה הקוד
+
+```
+src/
+  orchestrator.ts     - מקבל URL, מפעיל את 4 הסוכנים במקביל
+  agents/
+    base-agent.ts     - לולאת function-calling מול Gemini + Playwright
+    personas.ts       - הגדרת ההנחיה של כל אחת מארבע האישיות
+  tools/
+    browser-tools.ts  - הכלים שהסוכן מקבל: navigate/click/fill/screenshot/get_text
+  report/
+    types.ts          - טיפוסי TypeScript לממצא, לדוח סוכן, ולדוח מאוחד
+    merger.ts          - מאחד את דוחות הסוכנים לדוח אחד עם ציון כללי
+index.ts               - נקודת כניסה
+```
+
+## התקנה והרצה
+
+### דרישות מקדימות
+
+- Node.js
+- מפתח Gemini API (חינמי) מ-[aistudio.google.com/apikey](https://aistudio.google.com/apikey)
+
+### התקנה
+
+```bash
+npm install
+npx playwright install chromium
+```
+
+צרו קובץ `.env` בשורש הפרויקט עם המפתח שלכם:
+
+```
+GEMINI_API_KEY=your_key_here
+```
+
+### הרצה
+
+```bash
+npm start -- https://example.com
+```
+
+הריצה מפעילה 4 דפדפני Chromium (headless כברירת מחדל) במקביל, ושומרת:
+
+- `output/<timestamp>/unified-report.json` - הדוח המאוחד המלא
+- `output/<timestamp>/screenshots/` - צילומי המסך שהסוכנים תיעדו
+
+## סטאק טכנולוגי
+
+| רכיב | טכנולוגיה |
+|---|---|
+| שפת פיתוח | TypeScript / Node.js |
+| אוטומציית דפדפן | Playwright |
+| מנוע AI | Gemini API (`@google/genai`) |
+| מודל | `gemini-3.1-flash-lite` |
+| הרצה מקבילית | `Promise.allSettled` + stagger |
+
+## גבולות גזרה (MVP)
+
+**בתוך הסקופ:** ארבע אישיות קבועות מראש, אתרים ציבוריים ללא אימות, דוח
+סיכום יחיד לאחר ריצה מלאה.
+
+**מחוץ לסקופ (לגרסאות עתידיות):** אישיות מותאמות אישית, אתרים הדורשים
+התחברות, אינטגרציה ב-CI/CD, בדיקת responsive/מובייל ייעודית.
