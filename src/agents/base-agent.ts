@@ -12,6 +12,7 @@ import {
 import { Browser, chromium } from "playwright";
 import { browserToolDeclarations, createToolExecutor } from "../tools/browser-tools";
 import { AgentReport, Finding, PersonaId, Severity } from "../report/types";
+import { pushProgress } from "../report/progress";
 
 export const MODEL_NAME = "gemini-3.1-flash-lite";
 const MAX_TURNS = 15;
@@ -56,6 +57,28 @@ export interface AgentRunOptions {
   apiKey: string;
   screenshotDir: string;
   headless?: boolean;
+}
+
+/**
+ * מתרגם קריאת כלי דפדפן בודדת להודעת "מה קורה עכשיו" בעברית, לצורך פיד
+ * ההתקדמות החי בממשק. זה דיווח בלבד - לא משפיע על אף החלטה של הסוכן.
+ */
+function describeToolCall(name: string, args: unknown): string {
+  const a = (args ?? {}) as Record<string, unknown>;
+  switch (name) {
+    case "navigate":
+      return `מנווט אל ${a.url ?? ""}`;
+    case "click":
+      return `לוחץ על ${a.selector ?? ""}`;
+    case "fill":
+      return `ממלא שדה ${a.selector ?? ""}`;
+    case "screenshot":
+      return "מצלם מסך של הדף";
+    case "get_text":
+      return a.selector ? `בודק את הטקסט בתוך ${a.selector}` : "בודק את הטקסט בדף";
+    default:
+      return `מפעיל פעולה: ${name}`;
+  }
 }
 
 /**
@@ -130,6 +153,8 @@ export class BaseAgent {
     let browser: Browser | undefined;
 
     try {
+      pushProgress({ persona: persona.id, personaLabel: persona.label, message: "מתחיל לבדוק את האתר" });
+
       browser = await chromium.launch({ headless: this.options.headless ?? true });
       const page = await browser.newPage();
       const executeTool = createToolExecutor(page, this.options.screenshotDir, persona.id);
@@ -180,16 +205,27 @@ export class BaseAgent {
               screenshotPath: lastScreenshotPath,
             });
             lastScreenshotPath = undefined;
+            pushProgress({
+              persona: persona.id,
+              personaLabel: persona.label,
+              message: `מדווח ממצא: ${args.description}`,
+            });
             responseParts.push({ functionResponse: { name: callName, response: { ok: true } } });
             continue;
           }
 
           if (callName === "finish_testing") {
             finished = true;
+            pushProgress({ persona: persona.id, personaLabel: persona.label, message: "מסיים את הבדיקה" });
             responseParts.push({ functionResponse: { name: callName, response: { ok: true } } });
             continue;
           }
 
+          pushProgress({
+            persona: persona.id,
+            personaLabel: persona.label,
+            message: describeToolCall(callName, call.args),
+          });
           const result = await executeTool(callName, call.args);
           if (result.screenshotPath) {
             lastScreenshotPath = result.screenshotPath;
@@ -213,6 +249,8 @@ export class BaseAgent {
         finishedAt: new Date().toISOString(),
       };
     } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      pushProgress({ persona: persona.id, personaLabel: persona.label, message: `נכשל: ${message}` });
       return {
         persona: persona.id,
         personaLabel: persona.label,
@@ -221,7 +259,7 @@ export class BaseAgent {
         narrative: "",
         startedAt,
         finishedAt: new Date().toISOString(),
-        error: err instanceof Error ? err.message : String(err),
+        error: message,
       };
     } finally {
       if (browser) {
