@@ -2,6 +2,8 @@
 
 בדיקת QA סינתטית מבוססת סוכני AI מרובי-אישיות.
 
+**ריפו:** [github.com/tupe654123-stack/sitesense](https://github.com/tupe654123-stack/sitesense)
+
 מדביקים כתובת URL, והמערכת מפעילה 4 סוכני AI במקביל - כל אחד עם "אישיות
 בדיקה" שונה (חסר סבלנות, נגישות, תוקפני/קצוות, מבולבל). כל סוכן גולש
 באתר בפועל דרך דפדפן אמיתי (Playwright), מזהה בעיות רלוונטיות לאופי שלו,
@@ -41,6 +43,7 @@ src/
   report/
     types.ts          - טיפוסי TypeScript לממצא, לדוח סוכן, ולדוח מאוחד
     merger.ts          - מאחד את דוחות הסוכנים לדוח אחד עם ציון כללי
+    fix-prompt.ts      - בונה מהדוח המאוחד פרומט תיקון מוכן להדבקה לסוכן קוד
 index.ts               - נקודת כניסה
 ```
 
@@ -73,6 +76,8 @@ npm start -- https://example.com
 הריצה מפעילה 4 דפדפני Chromium (headless כברירת מחדל) במקביל, ושומרת:
 
 - `output/<timestamp>/unified-report.json` - הדוח המאוחד המלא
+- `output/<timestamp>/fix-prompt-<אתר>.md` - פרומט תיקון לאתר שנבדק, מוכן
+  להדבקה לסוכן קוד (למשל `fix-prompt-saucedemo-com.md`)
 - `output/<timestamp>/screenshots/` - צילומי המסך שהסוכנים תיעדו
 
 ## סטאק טכנולוגי

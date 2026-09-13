@@ -317,6 +317,65 @@
   .bg-adversarial { background: #FFECEB; }
   .bg-impatient { background: #FFF3E0; }
   .bg-confused { background: #E8F8FE; }
+
+  /* --- fix-prompt card --- */
+  .fix-prompt-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    margin-top: 24px;
+    padding: 22px 26px;
+  }
+  .fix-prompt-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .fix-prompt-head h3 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 0;
+  }
+  .fix-prompt-head p {
+    font-size: 13px;
+    color: var(--text-dim);
+    margin: 4px 0 0;
+  }
+  .fix-prompt-actions { display: flex; gap: 8px; flex-shrink: 0; }
+  .fix-prompt-actions button {
+    border: 1px solid var(--border);
+    background: #F5F5F7;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 980px;
+    cursor: pointer;
+  }
+  .fix-prompt-actions button.primary {
+    background: var(--text);
+    color: white;
+    border-color: var(--text);
+  }
+  .fix-prompt-actions button:disabled { opacity: 0.6; cursor: default; }
+  .fix-prompt-body {
+    margin-top: 16px;
+    background: #F5F5F7;
+    border-radius: 14px;
+    padding: 16px 18px;
+    max-height: 420px;
+    overflow-y: auto;
+    font-family: "SF Mono", ui-monospace, Menlo, monospace;
+    font-size: 12.5px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+    text-align: right;
+    direction: rtl;
+  }
 </style>
 </head>
 <body>
@@ -368,6 +427,20 @@
     </div>
 
     <div class="findings-card" id="findings-card"></div>
+
+    <div class="fix-prompt-card" id="fix-prompt-card" hidden>
+      <div class="fix-prompt-head">
+        <div>
+          <h3>פרומט תיקון לאתר</h3>
+          <p>הדביקו את הפרומט הזה לסוכן קוד שעובד על הריפו של האתר.</p>
+        </div>
+        <div class="fix-prompt-actions">
+          <button type="button" id="fix-prompt-toggle">הצג פרומט</button>
+          <button type="button" class="primary" id="fix-prompt-copy">העתק פרומט</button>
+        </div>
+      </div>
+      <pre class="fix-prompt-body" id="fix-prompt-body" hidden></pre>
+    </div>
   </div>
 
 <script>
@@ -391,8 +464,13 @@
   const testedBy = document.getElementById("tested-by");
   const agentErrors = document.getElementById("agent-errors");
   const findingsCard = document.getElementById("findings-card");
+  const fixPromptCard = document.getElementById("fix-prompt-card");
+  const fixPromptToggle = document.getElementById("fix-prompt-toggle");
+  const fixPromptCopy = document.getElementById("fix-prompt-copy");
+  const fixPromptBody = document.getElementById("fix-prompt-body");
 
   let pollTimer = null;
+  let currentFixPrompt = "";
 
   function personaMeta(id) {
     return PERSONA_META[id] || { icon: "•", css: "confused" };
@@ -549,9 +627,36 @@
       }
     }
 
+    currentFixPrompt = unified.fixPrompt || "";
+    fixPromptCard.hidden = !currentFixPrompt;
+    fixPromptBody.hidden = true;
+    fixPromptBody.textContent = currentFixPrompt;
+    fixPromptToggle.textContent = "הצג פרומט";
+    fixPromptCopy.textContent = "העתק פרומט";
+
     resultsPanel.hidden = false;
     resultsPanel.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
+  fixPromptToggle.addEventListener("click", () => {
+    fixPromptBody.hidden = !fixPromptBody.hidden;
+    fixPromptToggle.textContent = fixPromptBody.hidden ? "הצג פרומט" : "הסתר פרומט";
+  });
+
+  fixPromptCopy.addEventListener("click", async () => {
+    if (!currentFixPrompt) return;
+    try {
+      await navigator.clipboard.writeText(currentFixPrompt);
+      fixPromptCopy.textContent = "הועתק ✓";
+    } catch {
+      // clipboard API עלולה להיחסם (הרשאות/דפדפן ישן) - מציגים את הפרומט כדי שאפשר יהיה להעתיק ידנית
+      fixPromptBody.hidden = false;
+      fixPromptToggle.textContent = "הסתר פרומט";
+      fixPromptCopy.textContent = "לא ניתן להעתיק אוטומטית - העתיקו ידנית";
+    } finally {
+      setTimeout(() => { fixPromptCopy.textContent = "העתק פרומט"; }, 2500);
+    }
+  });
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();

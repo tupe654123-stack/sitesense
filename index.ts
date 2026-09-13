@@ -5,10 +5,15 @@ import { runOrchestrator } from "./src/orchestrator";
 import { mergeReports } from "./src/report/merger";
 import { UnifiedReport } from "./src/report/types";
 import { resetProgress } from "./src/report/progress";
+import { buildFixPrompt, fixPromptFileName } from "./src/report/fix-prompt";
 
 export interface RunResult {
   unified: UnifiedReport;
   reportPath: string;
+  /** קובץ ה-Markdown עם פרומט התיקון לאתר שנבדק, נוצר בסוף כל הרצה. */
+  fixPromptPath: string;
+  /** תוכן פרומט התיקון כמחרוזת - כדי שצרכנים (כמו server.ts) יוכלו להציג/להעביר אותו בלי לקרוא מהדיסק. */
+  fixPrompt: string;
   screenshotDir: string;
 }
 
@@ -44,7 +49,11 @@ export async function runQaAgentSwarm(targetUrl: string): Promise<RunResult> {
   const reportPath = path.join(outputDir, "unified-report.json");
   fs.writeFileSync(reportPath, JSON.stringify(unified, null, 2), "utf-8");
 
-  return { unified, reportPath, screenshotDir };
+  const fixPrompt = buildFixPrompt(unified);
+  const fixPromptPath = path.join(outputDir, fixPromptFileName(targetUrl));
+  fs.writeFileSync(fixPromptPath, fixPrompt, "utf-8");
+
+  return { unified, reportPath, fixPromptPath, fixPrompt, screenshotDir };
 }
 
 async function main() {
@@ -65,7 +74,7 @@ async function main() {
 
   console.log(`\nSiteSense - בודק את ${targetUrl} עם 4 סוכני QA סינתטיים במקביל...\n`);
 
-  const { unified, reportPath, screenshotDir } = await runQaAgentSwarm(targetUrl);
+  const { unified, reportPath, fixPromptPath, screenshotDir } = await runQaAgentSwarm(targetUrl);
 
   for (const report of unified.agentReports) {
     const status = report.error ? `נכשל (${report.error})` : `${report.findings.length} ממצאים`;
@@ -81,6 +90,7 @@ async function main() {
     console.log(`  [${issue.severity}] ${issue.category}: ${issue.description}`);
   }
   console.log(`\nהדוח המלא נשמר ב: ${reportPath}`);
+  console.log(`פרומט התיקון לאתר נשמר ב: ${fixPromptPath}`);
   console.log(`צילומי מסך נשמרו ב: ${screenshotDir}`);
 }
 

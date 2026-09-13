@@ -28,8 +28,13 @@ app.post("/api/run", async (req, res) => {
   }
 
   try {
-    const { unified } = await runQaAgentSwarm(url);
-    res.json(unified);
+    const { unified, fixPromptPath, fixPrompt } = await runQaAgentSwarm(url);
+    // נתיב יחסי לשורש הפרויקט, כדי לא לחשוף את מבנה קבצי השרת לדפדפן
+    res.json({
+      ...unified,
+      fixPromptPath: path.relative(__dirname, fixPromptPath),
+      fixPrompt,
+    });
   } catch (err) {
     res.status(500).json({ error: err instanceof Error ? err.message : String(err) });
   }
