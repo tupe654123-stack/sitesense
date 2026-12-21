@@ -43,7 +43,10 @@ src/
     types.ts          - טיפוסי TypeScript לממצא, לדוח סוכן, ולדוח מאוחד
     merger.ts          - מאחד את דוחות הסוכנים לדוח אחד עם ציון כללי
     fix-prompt.ts      - בונה מהדוח המאוחד פרומט תיקון מוכן להדבקה לסוכן קוד
-index.ts               - נקודת כניסה
+    progress.ts        - אירועי התקדמות חיים עבור הממשק
+index.ts               - נקודת כניסה (CLI)
+server.ts              - שרת Express לממשק הווב (`npm run server`, ברירת מחדל פורט 3000)
+public/index.html      - ממשק הווב
 ```
 
 ## התקנה והרצה
@@ -72,7 +75,7 @@ GEMINI_API_KEY=your_key_here
 npm start -- https://example.com
 ```
 
-הריצה מפעילה 4 דפדפני Chromium (headless כברירת מחדל) במקביל, ושומרת:
+הריצה מפעילה 4 חלונות Chromium גלויים (הדפדפנים נפתחים עם `headless: false`) במקביל, ושומרת:
 
 - `output/<timestamp>/unified-report.json` - הדוח המאוחד המלא
 - `output/<timestamp>/fix-prompt-<אתר>.md` - פרומט תיקון לאתר שנבדק, מוכן
