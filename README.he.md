@@ -12,13 +12,12 @@
 
 ## חומרי הגשה
 
-כל חומרי ההגשה (מסמך אפיון, יומן פיתוח, ודיאגרמות) נמצאים תחת
+כל חומרי ההגשה (מסמך אפיון ודיאגרמות) נמצאים תחת
 [`submission/`](./submission):
 
 | קובץ | תיאור |
 |---|---|
 | [`submission/docs/SiteSense_Spec_v1.docx`](./submission/docs/SiteSense_Spec_v1.docx) | מסמך אפיון |
-| [`submission/PROMPTS.md`](./submission/PROMPTS.md) | יומן פיתוח - תהליך העבודה מול Claude Code, כולל תקלות ופתרונות |
 | [`submission/docs/system-diagram.svg`](./submission/docs/system-diagram.svg) | תרשים מערכת (ארכיטקטורה) |
 | [`submission/docs/sequence-diagram.svg`](./submission/docs/sequence-diagram.svg) | תרשים רצף (זרימת ריצה) |
 

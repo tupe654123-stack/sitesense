@@ -2,7 +2,7 @@
 
 Paste a URL and SiteSense launches **four AI agents in parallel**, each with a different testing persona. Every agent browses the real site in its own Chromium window (via Playwright), reports the problems it actually runs into, and a final merge step turns the four reports into **one scored report plus a ready-to-paste "fix prompt"** for a coding agent.
 
-> Hebrew README: [README.he.md](./README.he.md) · The agent prompts, spec and development log are in Hebrew (see [`submission/`](./submission)).
+> Hebrew README: [README.he.md](./README.he.md) · The agent prompts and the spec are in Hebrew (see [`submission/`](./submission)).
 
 ## The four personas
 
@@ -97,7 +97,7 @@ src/
     merger.ts             merges reports, computes the score
     fix-prompt.ts         builds the paste-ready fix prompt
     progress.ts           live progress events for the UI
-submission/               spec, development log and diagrams (Hebrew)
+submission/               spec and diagrams (Hebrew)
 ```
 
 ## Scope and limitations
